@@ -1,0 +1,22 @@
+# Configuração do instalador (Anaconda) gerado pelo bootc-image-builder.
+# @IMAGE@ é trocado pelo nome da imagem na hora de montar a ISO.
+
+[customizations.installer.kickstart]
+contents = """
+%post --erroronfail
+# A ISO instala a cópia da imagem que vai dentro dela. Aqui o sistema instalado
+# passa a acompanhar a imagem publicada, para receber as atualizações.
+bootc switch --mutate-in-place --transport registry @IMAGE@
+%end
+"""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Localization",
+]
+disable = [
+  "org.fedoraproject.Anaconda.Modules.Subscription",
+]

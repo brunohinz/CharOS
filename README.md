@@ -13,7 +13,7 @@ Do Bazzite vêm o kernel, os drivers, a Steam, o gamescope e as atualizações a
 | `charsh/` | A interface, em Rust + ratatui. Um binário só. |
 | `image/` | Arquivos copiados para a imagem: a sessão `CharOS` e a configuração do terminal |
 | `Containerfile` | Monta a imagem: compila o `charsh` e coloca tudo em cima de `ghcr.io/ublue-os/bazzite:stable` |
-| `.github/workflows/build.yml` | Roda os testes, monta a imagem e publica em `ghcr.io/<seu-usuario>/charos` |
+| `.github/workflows/build.yml` | Roda os testes, monta a imagem e publica em `ghcr.io/brunohinz/charos` |
 
 ## Como funciona
 
@@ -67,16 +67,28 @@ As preferências ficam em `~/.config/charos/config`.
 ## Publicar a imagem
 
 1. Crie um repositório no GitHub (por exemplo `charos`) e envie este projeto.
-2. O GitHub Actions monta e publica `ghcr.io/<seu-usuario>/charos:latest`. A primeira vez leva uns 15 a 25 minutos.
+2. O GitHub Actions monta e publica `ghcr.io/brunohinz/charos:latest`. A primeira vez leva uns 15 a 25 minutos.
 3. Em **Packages** no GitHub, deixe o pacote `charos` como **público**. Assim o PC baixa sem precisar de login.
 
-## Instalar no PC
+## ISO do CharOS
+
+Toda vez que um push publica uma imagem nova, o workflow **iso** monta a ISO instaladora com o `bootc-image-builder`. Ela fica em **Actions > iso > (última execução) > Artifacts > charos-iso**, por 7 dias. Para montar de novo a qualquer hora, use **Run workflow**.
+
+1. Baixe o `charos-iso` (vem em .zip), extraia e copie o `charos.iso` para o pendrive do Ventoy.
+2. Dê boot pelo pendrive. O instalador (Anaconda) pede o disco, o usuário e a senha.
+3. Depois de instalar, o sistema já acompanha `ghcr.io/brunohinz/charos:latest` e se atualiza sozinho.
+
+A instalação **apaga o disco escolhido**. Não é uma ISO "live": ela só instala.
+
+Para montar a ISO numa máquina Linux com podman: `./iso/build-iso.sh`.
+
+## Instalar no PC sem a ISO própria
 
 1. Instale o Bazzite (desktop, KDE) normalmente, pela ISO oficial (o Ventoy serve).
 2. No terminal do Bazzite:
 
    ```bash
-   sudo bootc switch ghcr.io/<seu-usuario>/charos:latest
+   sudo bootc switch ghcr.io/brunohinz/charos:latest
    ```
 
 3. Reinicie. Na tela de login, escolha a sessão **CharOS**. O login lembra a última sessão escolhida.
@@ -85,6 +97,6 @@ Para voltar ao Bazzite puro: `sudo bootc switch ghcr.io/ublue-os/bazzite:stable`
 
 ## Próximos passos
 
-- ISO própria do CharOS (com o `bootc-image-builder` ou o Titanoboa do Universal Blue)
+- ISO "live", que roda direto do pendrive antes de instalar (Titanoboa do Universal Blue)
 - Entrar direto na sessão CharOS, sem passar pela tela de login
 - Mais seções: Bluetooth, monitores, loja Flathub em texto

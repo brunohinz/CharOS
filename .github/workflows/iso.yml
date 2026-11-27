@@ -1,0 +1,62 @@
+name: iso
+
+# Monta a ISO instaladora depois que uma imagem nova é publicada por um push
+# (não nas recompilações diárias), ou quando você pede em Actions > iso > Run workflow.
+on:
+  workflow_run:
+    workflows: [imagem]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  iso:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar espaço (imagem + ISO passam de 20 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h / /mnt
+
+      - name: Nome da imagem
+        id: nome
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charos:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar a imagem
+        run: sudo podman pull "${{ steps.nome.outputs.image }}"
+
+      - name: Montar a ISO
+        run: |
+          sudo mkdir -p /mnt/out
+          sed "s|@IMAGE@|${{ steps.nome.outputs.image }}|" iso/config.toml | sudo tee /mnt/out/config.toml >/dev/null
+          sudo podman run --rm --privileged --pull=newer \
+            --security-opt label=type:unconfined_t \
+            -v /mnt/out/config.toml:/config.toml:ro \
+            -v /mnt/out:/output \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type anaconda-iso --rootfs btrfs --use-librepo=True \
+            "${{ steps.nome.outputs.image }}"
+          sudo mv /mnt/out/bootiso/install.iso /mnt/out/charos.iso
+          sudo chmod a+r /mnt/out/charos.iso
+          ls -lh /mnt/out/charos.iso
+          (cd /mnt/out && sha256sum charos.iso | sudo tee charos.iso.sha256)
+
+      - name: Guardar a ISO (fica 7 dias em Actions > iso > Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: charos-iso
+          path: |
+            /mnt/out/charos.iso
+            /mnt/out/charos.iso.sha256
+          compression-level: 0
+          retention-days: 7
