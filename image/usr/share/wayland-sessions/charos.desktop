@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=CharOS
+Comment=A interface inteiramente em caracteres
+Exec=/usr/bin/charos-session
+Type=Application
+DesktopNames=CharOS

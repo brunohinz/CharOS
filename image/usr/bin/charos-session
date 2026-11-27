@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# Sessão do CharOS: o cage abre o foot em tela cheia, e o foot roda o charsh.
+# Jogos e apps gráficos abrem por cima. Quando fecham, a interface volta.
+# Quando o charsh termina (ENERGIA > Sair do CharOS), a sessão acaba e
+# volta para a tela de login, onde dá para escolher o Plasma de novo.
+
+export XDG_CURRENT_DESKTOP=CharOS
+export XDG_SESSION_DESKTOP=charos
+export XDG_SESSION_TYPE=wayland
+export MOZ_ENABLE_WAYLAND=1
+export COLORTERM=truecolor
+
+# -s deixa trocar de terminal com Ctrl+Alt+F2..F6 (emergência)
+exec cage -s -- foot --config=/usr/share/charos/foot.ini charsh
