@@ -34,6 +34,16 @@ jobs:
       - name: Baixar a imagem
         run: sudo podman pull "${{ steps.nome.outputs.image }}"
 
+      # O bootc-image-builder só conhece distribuições "oficiais" (fedora, centos...)
+      # e falha com ID=bazzite. Para montar a ISO, uma cópia da imagem se apresenta
+      # como Fedora (a base do Bazzite). O sistema instalado troca para a imagem real
+      # no fim da instalação (veja iso/config.toml) e a primeira atualização a baixa.
+      - name: Cópia da imagem para o instalador
+        run: |
+          printf 'FROM %s\nRUN sed -i "s/^ID=.*/ID=fedora/" /usr/lib/os-release && grep -E "^(ID|VERSION_ID)=" /usr/lib/os-release\n' \
+            "${{ steps.nome.outputs.image }}" > /tmp/Containerfile.iso
+          sudo podman build -t localhost/charos-iso:latest -f /tmp/Containerfile.iso /tmp
+
       - name: Montar a ISO
         run: |
           sudo mkdir -p /mnt/out
@@ -45,7 +55,7 @@ jobs:
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             quay.io/centos-bootc/bootc-image-builder:latest \
             --type anaconda-iso --rootfs btrfs --use-librepo=True \
-            "${{ steps.nome.outputs.image }}"
+            localhost/charos-iso:latest
           sudo mv /mnt/out/bootiso/install.iso /mnt/out/charos.iso
           sudo chmod a+r /mnt/out/charos.iso
           ls -lh /mnt/out/charos.iso
